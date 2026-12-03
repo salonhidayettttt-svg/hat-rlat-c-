@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -17,8 +16,8 @@
         <i class="fa-solid fa-lock text-2xl text-emerald-400"></i>
       </div>
       <h2 class="text-xl font-bold text-white mb-1">Hoşgeldin Hidayet Can</h2>
-      <p class="text-slate-400 text-xs mb-6">Sisteme erişmek için 6 haneli şifrenizi girin</p>
-      
+      <p class="text-slate-400 text-xs mb-6">Sisteme erişmek için şifrenizi girin</p>
+
       <form id="pinForm" class="space-y-4">
         <input type="password" id="pinInput" maxlength="6" inputmode="numeric" required placeholder="••••••"
           class="w-full text-center tracking-[0.5em] text-2xl font-bold bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-emerald-400 focus:outline-none focus:border-emerald-500" />
@@ -41,7 +40,7 @@
         <h1 class="text-2xl sm:text-3xl font-bold text-white">
           Hoşgeldin, <span class="text-emerald-400">Hidayet Can</span>
         </h1>
-        <p class="text-slate-400 text-xs sm:text-sm mt-1">Borç ve aylık ödeme takip sistemin senkronize edildi.</p>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">Borç ve aylık ödeme takip sistemin hazır.</p>
       </div>
       <div class="flex items-center gap-2">
         <button id="notifBtn" onclick="requestNotifPermission()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm px-3.5 py-2 rounded-lg flex items-center gap-2 transition">
@@ -53,7 +52,7 @@
       </div>
     </header>
 
-    <!-- Aktif Uyarılar (Son 2 Gün / Bugün Ödeme Günü) -->
+    <!-- Aktif Uyarılar -->
     <div id="alertsContainer" class="space-y-3 mb-6"></div>
 
     <!-- Genel Finansal Özet Kartları -->
@@ -74,7 +73,7 @@
         <span class="text-[11px] text-slate-400">Aylık ödenecek tutar</span>
       </div>
       <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-4 shadow">
-        <span class="text-xs text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-bell-exclamation"></i> Yaklaşan / Günü Gelen</span>
+        <span class="text-xs text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-bell"></i> Yaklaşan / Günü Gelen</span>
         <div id="alertCount" class="text-2xl font-bold text-amber-400 mt-1.5">0</div>
         <span class="text-[11px] text-slate-400">Son 2 gün ve bugünküler</span>
       </div>
@@ -121,7 +120,7 @@
         <h2 class="font-semibold text-slate-200 flex items-center gap-2">
           <i class="fa-solid fa-list-check text-indigo-400"></i> Aktif Borç Kategorileri
         </h2>
-        <span id="statusText" class="text-xs text-slate-400">Bağlanıyor...</span>
+        <span id="statusText" class="text-xs text-emerald-400">Bağlanıyor...</span>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
@@ -179,8 +178,7 @@
   <!-- Firebase Modüler SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, addDoc, onSnapshot, query, where, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCYzlXXpXT274wzcNEow5cLWas3DKo4rIU",
@@ -192,10 +190,8 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
 
-    let currentUser = null;
     let paymentsMap = {};
 
     // ŞİFRE KONTROLÜ (450972)
@@ -231,10 +227,8 @@
       loginScreen.classList.remove("hidden");
     };
 
-    // Bugünün tarihini varsayılan yap
     document.getElementById('islemTarihi').valueAsDate = new Date();
 
-    // Masaüstü Bildirim İzni
     window.requestNotifPermission = () => {
       if (!("Notification" in window)) {
         alert("Tarayıcınız masaüstü bildirimlerini desteklemiyor.");
@@ -281,26 +275,14 @@
       return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(num || 0);
     }
 
-    // Anonim Giriş
-    signInAnonymously(auth).catch(err => {
-      console.error("Auth Hatası:", err);
-      document.getElementById("statusText").innerText = "Hata: Authentication -> Anonymous aktif edilmeli!";
-      document.getElementById("statusText").classList.add("text-rose-400");
-    });
-
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        currentUser = user;
-        document.getElementById("statusText").innerText = "Canlı Senkronizasyon";
-        listenPayments(user.uid);
-        listenHistory(user.uid);
-      }
-    });
+    // Doğrudan Firestore Dinleme
+    document.getElementById("statusText").innerText = "Canlı Senkronizasyon";
+    listenPayments();
+    listenHistory();
 
     // Yeni Borç / Kategori Kaydetme
     document.getElementById('paymentForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!currentUser) return;
 
       const kurum = document.getElementById('kurum').value.trim();
       const toplamBorc = parseFloat(document.getElementById('toplamBorc').value);
@@ -313,7 +295,6 @@
 
       try {
         await addDoc(collection(db, "odemeler"), {
-          userId: currentUser.uid,
           kurum,
           toplamBorc,
           kalanBorc: toplamBorc,
@@ -333,8 +314,8 @@
     });
 
     // Aktif Borçları Dinle
-    function listenPayments(uid) {
-      const q = query(collection(db, "odemeler"), where("userId", "==", uid));
+    function listenPayments() {
+      const q = query(collection(db, "odemeler"));
       onSnapshot(q, (snapshot) => {
         const tbody = document.getElementById("paymentsTableBody");
         const alertsContainer = document.getElementById("alertsContainer");
@@ -440,12 +421,16 @@
         document.getElementById("totalRemainingDebt").innerText = formatCurrency(totalRemaining);
         document.getElementById("monthlyInstallmentTotal").innerText = formatCurrency(monthlyTotal);
         document.getElementById("alertCount").innerText = alertCount;
+      }, (err) => {
+        console.error(err);
+        document.getElementById("statusText").innerText = "Rules kontrol edin!";
+        document.getElementById("statusText").classList.add("text-rose-400");
       });
     }
 
     // Kalıcı İşlem Geçmişini Dinle
-    function listenHistory(uid) {
-      const q = query(collection(db, "islem_gecmisi"), where("userId", "==", uid));
+    function listenHistory() {
+      const q = query(collection(db, "islem_gecmisi"));
       onSnapshot(q, (snapshot) => {
         const tbody = document.getElementById("historyTableBody");
         tbody.innerHTML = "";
@@ -459,7 +444,6 @@
           historyItems.push({ id: docSnap.id, ...data });
         });
 
-        // En yeni işlem en üstte
         historyItems.sort((a, b) => new Date(b.tarihSaat) - new Date(a.tarihSaat));
 
         document.getElementById("totalPaidHistory").innerText = formatCurrency(totalPaid);
@@ -489,17 +473,17 @@
       });
     }
 
-    // Ödeme Yapma İşlemi (Borçtan düşer + İşlem Geçmişine kalıcı yazar + Tarihi 1 ay ileri atar)
+    // Ödeme Yapma İşlemi
     window.makePayment = async (id) => {
       const item = paymentsMap[id];
-      if (!item || !currentUser) return;
+      if (!item) return;
 
       const inputAmount = prompt(
         `${item.kurum} için ödenecek tutarı onaylayın veya farklı bir tutar girin (₺):\n(Mevcut Kalan Borç: ${formatCurrency(item.kalanBorc)})`,
         item.tutar
       );
 
-      if (inputAmount === null) return; // İptal edildi
+      if (inputAmount === null) return;
       const paidAmount = parseFloat(inputAmount.replace(',', '.'));
 
       if (isNaN(paidAmount) || paidAmount <= 0) {
@@ -511,21 +495,17 @@
       const todayStr = toInputDateStr(new Date());
 
       try {
-        // 1. Kalıcı işlem geçmişine ekle
         await addDoc(collection(db, "islem_gecmisi"), {
-          userId: currentUser.uid,
           kurum: item.kurum,
           odenenTutar: paidAmount,
           kalanBorcSonrasi: newRemaining,
           tarihSaat: new Date().toISOString()
         });
 
-        // 2. Mevcut borçtan düş ve yeni 1 aylık hatırlatma döngüsü için tarihi bugüne güncelle
         await updateDoc(doc(db, "odemeler", id), {
           kalanBorc: newRemaining,
           islemTarihi: todayStr
         });
-
       } catch (err) {
         alert("Ödeme kaydedilirken hata oluştu: " + err.message);
       }
