@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aylık Ödeme Hatırlatıcı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+
+  <div class="max-w-4xl mx-auto p-4 sm:p-6">
+    <!-- Başlık ve Bildirim İzni -->
+    <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-slate-700 pb-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-emerald-400 flex items-center gap-2">
+          <i class="fa-solid fa-bell"></i> Aylık Ödeme Hatırlatıcı
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">1 ay dolmadan 2 gün önce ve tam 1 ay dolduğunda otomatik uyarı verir.</p>
+      </div>
+      <button id="notifBtn" onclick="requestNotifPermission()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm px-4 py-2 rounded-lg flex items-center gap-2 transition">
+        <i class="fa-solid fa-bell-ring text-amber-400"></i> Masaüstü Bildirimlerini Aç
+      </button>
+    </header>
+
+    <!-- Aktif Uyarılar Alanı (2 Gün Kala ve Bugün Doldu) -->
+    <div id="alertsContainer" class="space-y-3 mb-6"></div>
+
+    <!-- Yeni Ödeme Ekleme Formu -->
+    <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 mb-8 shadow-lg">
+      <h2 class="text-lg font-semibold mb-4 text-slate-200"><i class="fa-solid fa-plus-circle text-emerald-400 mr-1"></i> Yeni Ödeme Kaydet</h2>
+      <form id="paymentForm" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Kurum / Ödeme Adı</label>
+          <input type="text" id="kurum" required placeholder="Örn: Elektrik, Kira, İnternet"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Tutar (₺)</label>
+          <input type="number" id="tutar" step="0.01" required placeholder="Örn: 1250.50"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Son İşlem / Başlangıç Tarihi</label>
+          <input type="date" id="islemTarihi" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" id="submitBtn"
+            class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-4 rounded-lg transition text-sm">
+            Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Özet Kartları -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div class="bg-slate-800 border border-slate-700 rounded-xl p-4">
+        <span class="text-xs text-slate-400">Toplam Aylık Sabit Gider</span>
+        <div id="totalAmount" class="text-2xl font-bold text-white mt-1">0,00 ₺</div>
+      </div>
+      <div class="bg-slate-800 border border-amber-500/40 rounded-xl p-4">
+        <span class="text-xs text-amber-400">Yaklaşan (Son 2 Gün)</span>
+        <div id="upcomingCount" class="text-2xl font-bold text-amber-400 mt-1">0</div>
+      </div>
+      <div class="bg-slate-800 border border-rose-500/40 rounded-xl p-4">
+        <span class="text-xs text-rose-400">Günü Gelen / Geciken</span>
+        <div id="dueCount" class="text-2xl font-bold text-rose-400 mt-1">0</div>
+      </div>
+    </div>
+
+    <!-- Kayıtlı Ödemeler Listesi -->
+    <div class="bg-slate-800/80 border border-slate-700 rounded-xl overflow-hidden shadow-lg">
+      <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+        <h2 class="font-semibold text-slate-200">Kayıtlı Ödemelerim</h2>
+        <span id="statusText" class="text-xs text-slate-400">Bağlanıyor...</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/60 text-slate-400 text-xs uppercase">
+              <th class="p-3">Kurum</th>
+              <th class="p-3">Tutar</th>
+              <th class="p-3">Son İşlem Tarihi</th>
+              <th class="p-3">Sonraki Ödeme (1 Ay)</th>
+              <th class="p-3">Durum</th>
+              <th class="p-3 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsTableBody" class="divide-y divide-slate-700 text-sm">
+            <tr>
+              <td colspan="6" class="p-6 text-center text-slate-400">Veriler yükleniyor...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Modüler SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, where, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCYzlXXpXT274wzcNEow5cLWas3DKo4rIU",
+      authDomain: "hattttt.firebaseapp.com",
+      projectId: "hattttt",
+      storageBucket: "hattttt.firebasestorage.app",
+      messagingSenderId: "478145414150",
+      appId: "1:478145414150:web:0a127632966204ec7baf87"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+
+    // Bugünün tarihini varsayılan olarak input'a koy
+    document.getElementById('islemTarihi').valueAsDate = new Date();
+
+    // Masaüstü Bildirim İzni
+    window.requestNotifPermission = () => {
+      if (!("Notification" in window)) {
+        alert("Tarayıcınız masaüstü bildirimlerini desteklemiyor.");
+        return;
+      }
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          document.getElementById("notifBtn").innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Bildirimler Aktif`;
+          new Notification("Ödeme Hatırlatıcı", { body: "Bildirimler başarıyla etkinleştirildi!" });
+        }
+      });
+    };
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      document.getElementById("notifBtn").innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Bildirimler Aktif`;
+    }
+
+    // Tam 1 ay sonrasını güvenli hesaplama (Örn: 31 Ocak -> 28/29 Şubat)
+    function addOneMonth(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const targetMonth = m; // 0-indexed sonraki ay
+      const nextDate = new Date(y, targetMonth, d);
+      if (nextDate.getMonth() !== (targetMonth % 12)) {
+        // Ay taşması olduysa bir önceki ayın son gününü al
+        return new Date(y, targetMonth + 1, 0);
+      }
+      return nextDate;
+    }
+
+    function formatDateTR(dateObj) {
+      return dateObj.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function toInputDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatCurrency(num) {
+      return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(num);
+    }
+
+    // Anonim Giriş ve Veri Dinleme
+    signInAnonymously(auth).catch(err => {
+      console.error("Auth Hatası:", err);
+      document.getElementById("statusText").innerText = "Hata: Authentication -> Anonymous aktif edilmeli!";
+      document.getElementById("statusText").classList.add("text-rose-400");
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("statusText").innerText = "Senkronize edildi";
+        listenPayments(user.uid);
+      }
+    });
+
+    // Yeni Ödeme Kaydet
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const kurum = document.getElementById('kurum').value.trim();
+      const tutar = parseFloat(document.getElementById('tutar').value);
+      const islemTarihi = document.getElementById('islemTarihi').value;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = "Kaydediliyor...";
+
+      try {
+        await addDoc(collection(db, "odemeler"), {
+          userId: currentUser.uid,
+          kurum,
+          tutar,
+          islemTarihi,
+          createdAt: new Date().toISOString()
+        });
+        document.getElementById('kurum').value = '';
+        document.getElementById('tutar').value = '';
+      } catch (err) {
+        alert("Kayıt hatası: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Kaydet";
+      }
+    });
+
+    // Ödemeleri Dinle ve Hesapla
+    function listenPayments(uid) {
+      const q = query(collection(db, "odemeler"), where("userId", "==", uid));
+      onSnapshot(q, (snapshot) => {
+        const tbody = document.getElementById("paymentsTableBody");
+        const alertsContainer = document.getElementById("alertsContainer");
+        tbody.innerHTML = "";
+        alertsContainer.innerHTML = "";
+
+        let total = 0;
+        let upcomingCount = 0;
+        let dueCount = 0;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const items = [];
+        snapshot.forEach(docSnap => {
+          const data = docSnap.data();
+          const nextDue = addOneMonth(data.islemTarihi);
+          nextDue.setHours(0, 0, 0, 0);
+          const diffDays = Math.round((nextDue - today) / (1000 * 60 * 60 * 24));
+          items.push({ id: docSnap.id, ...data, nextDue, diffDays });
+        });
+
+        // En yakın ödeme en üstte olacak şekilde sırala
+        items.sort((a, b) => a.diffDays - b.diffDays);
+
+        if (items.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Henüz kayıtlı ödeme bulunmuyor.</td></tr>`;
+        }
+
+        items.forEach(item => {
+          total += Number(item.tutar);
+          let badge = "";
+          let rowClass = "hover:bg-slate-800/60 transition";
+
+          // 1 ay dolmadan 2 gün önce (diffDays === 2 veya 1)
+          if (item.diffDays === 2 || item.diffDays === 1) {
+            upcomingCount++;
+            rowClass = "bg-amber-950/30 hover:bg-amber-950/50 transition";
+            badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <i class="fa-solid fa-clock mr-1"></i> ${item.diffDays} Gün Kaldı!
+                     </span>`;
+            showBannerAlert("warning", `${item.kurum} ödemenizin 1 aylık süresinin dolmasına ${item.diffDays} gün kaldı! Tutar: ${formatCurrency(item.tutar)}`);
+            triggerDesktopNotif(`Yaklaşan Ödeme: ${item.kurum}`, `Son ${item.diffDays} gün! Tutar: ${formatCurrency(item.tutar)}`, item.id + "_" + item.diffDays);
+          }
+          // Tam 1 ay dolduğunda (diffDays === 0)
+          else if (item.diffDays === 0) {
+            dueCount++;
+            rowClass = "bg-rose-950/40 hover:bg-rose-950/60 transition";
+            badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">
+                      <i class="fa-solid fa-exclamation-circle mr-1"></i> Bugün Ödeme Günü!
+                     </span>`;
+            showBannerAlert("danger", `DİKKAT: ${item.kurum} ödemenizin 1 ayı bugün doldu! Ödenecek Tutar: ${formatCurrency(item.tutar)}`);
+            triggerDesktopNotif(`ÖDEME GÜNÜ GELDİ: ${item.kurum}`, `1 ay doldu! Tutar: ${formatCurrency(item.tutar)}`, item.id + "_0");
+          }
+          // Süresi geçmişse (diffDays < 0)
+          else if (item.diffDays < 0) {
+            dueCount++;
+            rowClass = "bg-rose-950/50 hover:bg-rose-950/70 transition";
+            badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-rose-600/30 text-rose-200 border border-rose-500/50">
+                      ${Math.abs(item.diffDays)} Gün Gecikti!
+                     </span>`;
+            showBannerAlert("danger", `GECİKMİŞ ÖDEME: ${item.kurum} ödemesi ${Math.abs(item.diffDays)} gün gecikti! Tutar: ${formatCurrency(item.tutar)}`);
+          }
+          // Normal (3+ gün var)
+          else {
+            badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      ${item.diffDays} gün var
+                     </span>`;
+          }
+
+          const tr = document.createElement("tr");
+          tr.className = rowClass;
+          tr.innerHTML = `
+            <td class="p-3 font-medium text-white">${item.kurum}</td>
+            <td class="p-3 font-semibold text-emerald-300">${formatCurrency(item.tutar)}</td>
+            <td class="p-3 text-slate-300">${formatDateTR(new Date(item.islemTarihi))}</td>
+            <td class="p-3 text-slate-300 font-medium">${formatDateTR(item.nextDue)}</td>
+            <td class="p-3">${badge}</td>
+            <td class="p-3 text-right space-x-2">
+              <button onclick="markAsPaid('${item.id}')" title="Ödendi olarak işaretle (Tarihi bugüne günceller ve gelecek aya aktarır)"
+                class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 px-2.5 py-1 rounded text-xs transition">
+                <i class="fa-solid fa-check"></i> Ödendi
+              </button>
+              <button onclick="deletePayment('${item.id}')" title="Kaydı Sil"
+                class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 px-2.5 py-1 rounded text-xs transition">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById("totalAmount").innerText = formatCurrency(total);
+        document.getElementById("upcomingCount").innerText = upcomingCount;
+        document.getElementById("dueCount").innerText = dueCount;
+      });
+    }
+
+    function showBannerAlert(type, message) {
+      const container = document.getElementById("alertsContainer");
+      const div = document.createElement("div");
+      if (type === "danger") {
+        div.className = "bg-rose-500/20 border-l-4 border-rose-500 text-rose-200 p-4 rounded-r-lg flex items-center gap-3 shadow";
+        div.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400 text-xl"></i><span class="font-medium text-sm">${message}</span>`;
+      } else {
+        div.className = "bg-amber-500/20 border-l-4 border-amber-500 text-amber-200 p-4 rounded-r-lg flex items-center gap-3 shadow";
+        div.innerHTML = `<i class="fa-solid fa-bell text-amber-400 text-xl"></i><span class="font-medium text-sm">${message}</span>`;
+      }
+      container.appendChild(div);
+    }
+
+    function triggerDesktopNotif(title, body, uniqueKey) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const todayKey = "notif_" + uniqueKey + "_" + new Date().toDateString();
+      if (!localStorage.getItem(todayKey)) {
+        new Notification(title, { body });
+        localStorage.setItem(todayKey, "1");
+      }
+    }
+
+    // Ödendi Butonu: İşlem tarihini bugüne çeker ve otomatik 1 ay sonrasını kurar
+    window.markAsPaid = async (id) => {
+      if (!confirm("Bu ödemeyi yaptığınızı onaylıyor musunuz? İşlem tarihi bugün olarak güncellenecek ve 1 ay sonrası için yeni hatırlatıcı kurulacaktır.")) return;
+      const todayStr = toInputDateStr(new Date());
+      await updateDoc(doc(db, "odemeler", id), { islemTarihi: todayStr });
+    };
+
+    // Silme Butonu
+    window.deletePayment = async (id) => {
+      if (!confirm("Bu ödeme kaydını tamamen silmek istediğinize emin misiniz?")) return;
+      await deleteDoc(doc(db, "odemeler", id));
+    };
+  </script>
+</body>
+</html>
