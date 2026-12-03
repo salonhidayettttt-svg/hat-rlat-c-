@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hidayet Can - Borç ve Ödeme Takip Sistemi</title>
+  <title>Hidayet Can - Borç ve Taksit Takip Sistemi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 </head>
@@ -30,7 +30,7 @@
   </div>
 
   <!-- ANA UYGULAMA EKRANI -->
-  <div id="mainApp" class="hidden max-w-5xl mx-auto p-4 sm:p-6">
+  <div id="mainApp" class="hidden max-w-6xl mx-auto p-4 sm:p-6">
     <!-- Üst Karşılama ve Bildirim Çubuğu -->
     <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-slate-800 pb-5">
       <div>
@@ -40,7 +40,7 @@
         <h1 class="text-2xl sm:text-3xl font-bold text-white">
           Hoşgeldin, <span class="text-emerald-400">Hidayet Can</span>
         </h1>
-        <p class="text-slate-400 text-xs sm:text-sm mt-1">Borç ve aylık ödeme takip sistemin hazır.</p>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">Borç, taksit ve aylık ödeme takip sistemin hazır.</p>
       </div>
       <div class="flex items-center gap-2">
         <button id="notifBtn" onclick="requestNotifPermission()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm px-3.5 py-2 rounded-lg flex items-center gap-2 transition">
@@ -55,26 +55,31 @@
     <!-- Aktif Uyarılar -->
     <div id="alertsContainer" class="space-y-3 mb-6"></div>
 
-    <!-- Genel Finansal Özet Kartları -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <!-- Genel Finansal Özet Kartları (5 Kart) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
       <div class="bg-slate-900 border border-indigo-500/30 rounded-xl p-4 shadow">
         <span class="text-xs text-indigo-300 flex items-center gap-1.5"><i class="fa-solid fa-wallet"></i> Kalan Toplam Borç</span>
-        <div id="totalRemainingDebt" class="text-2xl font-bold text-white mt-1.5">0,00 ₺</div>
+        <div id="totalRemainingDebt" class="text-xl font-bold text-white mt-1.5">0,00 ₺</div>
         <span class="text-[11px] text-slate-400">Tüm kategorilerin toplamı</span>
+      </div>
+      <div class="bg-slate-900 border border-cyan-500/30 rounded-xl p-4 shadow">
+        <span class="text-xs text-cyan-300 flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i> Toplam Kalan Taksit</span>
+        <div id="totalRemainingInstallments" class="text-xl font-bold text-cyan-400 mt-1.5">0 Taksit</div>
+        <span class="text-[11px] text-slate-400">Tüm borçların kalan taksiti</span>
       </div>
       <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-4 shadow">
         <span class="text-xs text-emerald-300 flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i> Toplam Ödenen</span>
-        <div id="totalPaidHistory" class="text-2xl font-bold text-emerald-400 mt-1.5">0,00 ₺</div>
+        <div id="totalPaidHistory" class="text-xl font-bold text-emerald-400 mt-1.5">0,00 ₺</div>
         <span class="text-[11px] text-slate-400">İşlem geçmişi toplamı</span>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow">
-        <span class="text-xs text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-calendar-check"></i> Aylık Taksit Toplamı</span>
-        <div id="monthlyInstallmentTotal" class="text-2xl font-bold text-slate-200 mt-1.5">0,00 ₺</div>
-        <span class="text-[11px] text-slate-400">Aylık ödenecek tutar</span>
+        <span class="text-xs text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-calendar-check"></i> Aylık Ödeme Toplamı</span>
+        <div id="monthlyInstallmentTotal" class="text-xl font-bold text-slate-200 mt-1.5">0,00 ₺</div>
+        <span class="text-[11px] text-slate-400">Bu ay ödenecek tutar</span>
       </div>
       <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-4 shadow">
         <span class="text-xs text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-bell"></i> Yaklaşan / Günü Gelen</span>
-        <div id="alertCount" class="text-2xl font-bold text-amber-400 mt-1.5">0</div>
+        <div id="alertCount" class="text-xl font-bold text-amber-400 mt-1.5">0</div>
         <span class="text-[11px] text-slate-400">Son 2 gün ve bugünküler</span>
       </div>
     </div>
@@ -84,10 +89,10 @@
       <h2 class="text-base font-semibold mb-4 text-slate-200 flex items-center gap-2">
         <i class="fa-solid fa-folder-plus text-emerald-400"></i> Yeni Borç / Ödeme Kategorisi Ekle
       </h2>
-      <form id="paymentForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <form id="paymentForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Kategori / Kurum Adı</label>
-          <input type="text" id="kurum" required placeholder="Örn: Ziraat Kredi, Kira, Kart"
+          <input type="text" id="kurum" required placeholder="Örn: Ziraat Kredi, Kira"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <div>
@@ -99,6 +104,11 @@
           <label class="block text-xs text-slate-400 mb-1">Aylık Ödeme Tutarı (₺)</label>
           <input type="number" id="aylikTutar" step="0.01" required placeholder="Örn: 5000"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Kalan Taksit Sayısı</label>
+          <input type="number" id="kalanTaksit" min="1" step="1" required placeholder="Örn: 10"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Son İşlem / Başlangıç Tarihi</label>
@@ -129,6 +139,7 @@
               <th class="p-3">Kategori / Kurum</th>
               <th class="p-3">Kalan Borç</th>
               <th class="p-3">Aylık Ödeme</th>
+              <th class="p-3">Kalan Taksit</th>
               <th class="p-3">Sonraki Ödeme</th>
               <th class="p-3">Durum</th>
               <th class="p-3 text-right">İşlemler</th>
@@ -136,7 +147,7 @@
           </thead>
           <tbody id="paymentsTableBody" class="divide-y divide-slate-800 text-sm">
             <tr>
-              <td colspan="6" class="p-6 text-center text-slate-400">Veriler yükleniyor...</td>
+              <td colspan="7" class="p-6 text-center text-slate-400">Veriler yükleniyor...</td>
             </tr>
           </tbody>
         </table>
@@ -150,7 +161,7 @@
           <h2 class="font-semibold text-slate-200 flex items-center gap-2">
             <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> Kalıcı Ödeme İşlem Geçmişi
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">Yapılan her ödeme borcunuzdan düşülür ve burada kalıcı olarak saklanır.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Yapılan her ödeme borcunuzdan ve taksit sayınızdan düşülür, burada kalıcı olarak saklanır.</p>
         </div>
         <span id="historyBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">0 İşlem</span>
       </div>
@@ -162,12 +173,13 @@
               <th class="p-3">Kategori / Kurum</th>
               <th class="p-3">Ödenen Tutar</th>
               <th class="p-3">İşlem Sonrası Kalan Borç</th>
+              <th class="p-3">Kalan Taksit</th>
               <th class="p-3 text-right">Kayıt</th>
             </tr>
           </thead>
           <tbody id="historyTableBody" class="divide-y divide-slate-800 text-sm">
             <tr>
-              <td colspan="5" class="p-6 text-center text-slate-400">Henüz ödeme geçmişi bulunmuyor.</td>
+              <td colspan="6" class="p-6 text-center text-slate-400">Henüz ödeme geçmişi bulunmuyor.</td>
             </tr>
           </tbody>
         </table>
@@ -287,6 +299,7 @@
       const kurum = document.getElementById('kurum').value.trim();
       const toplamBorc = parseFloat(document.getElementById('toplamBorc').value);
       const aylikTutar = parseFloat(document.getElementById('aylikTutar').value);
+      const kalanTaksit = parseInt(document.getElementById('kalanTaksit').value, 10);
       const islemTarihi = document.getElementById('islemTarihi').value;
 
       const btn = document.getElementById('submitBtn');
@@ -299,12 +312,15 @@
           toplamBorc,
           kalanBorc: toplamBorc,
           tutar: aylikTutar,
+          toplamTaksit: kalanTaksit,
+          kalanTaksit: kalanTaksit,
           islemTarihi,
           createdAt: new Date().toISOString()
         });
         document.getElementById('kurum').value = '';
         document.getElementById('toplamBorc').value = '';
         document.getElementById('aylikTutar').value = '';
+        document.getElementById('kalanTaksit').value = '';
       } catch (err) {
         alert("Kayıt hatası: " + err.message);
       } finally {
@@ -324,6 +340,7 @@
         paymentsMap = {};
 
         let totalRemaining = 0;
+        let totalInstallments = 0;
         let monthlyTotal = 0;
         let alertCount = 0;
 
@@ -334,10 +351,16 @@
         snapshot.forEach(docSnap => {
           const data = docSnap.data();
           const kalan = data.kalanBorc !== undefined ? Number(data.kalanBorc) : Number(data.tutar);
+          // Eski kayıtlarda kalanTaksit yoksa borç/aylık tutar oranından tahmini hesapla
+          const remInst = data.kalanTaksit !== undefined
+            ? Number(data.kalanTaksit)
+            : (kalan > 0 && Number(data.tutar) > 0 ? Math.ceil(kalan / Number(data.tutar)) : 0);
+          const totInst = data.toplamTaksit !== undefined ? Number(data.toplamTaksit) : remInst;
+
           const nextDue = addOneMonth(data.islemTarihi);
           nextDue.setHours(0, 0, 0, 0);
           const diffDays = Math.round((nextDue - today) / (1000 * 60 * 60 * 24));
-          const itemObj = { id: docSnap.id, ...data, kalanBorc: kalan, nextDue, diffDays };
+          const itemObj = { id: docSnap.id, ...data, kalanBorc: kalan, kalanTaksit: remInst, toplamTaksit: totInst, nextDue, diffDays };
           items.push(itemObj);
           paymentsMap[docSnap.id] = itemObj;
         });
@@ -345,19 +368,20 @@
         items.sort((a, b) => a.diffDays - b.diffDays);
 
         if (items.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Henüz kayıtlı borç kategorisi bulunmuyor.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Henüz kayıtlı borç kategorisi bulunmuyor.</td></tr>`;
         }
 
         items.forEach(item => {
           totalRemaining += item.kalanBorc;
-          if (item.kalanBorc > 0) {
+          if (item.kalanBorc > 0 && item.kalanTaksit > 0) {
+            totalInstallments += item.kalanTaksit;
             monthlyTotal += Number(item.tutar);
           }
 
           let badge = "";
           let rowClass = "hover:bg-slate-800/50 transition";
 
-          if (item.kalanBorc <= 0) {
+          if (item.kalanBorc <= 0 || item.kalanTaksit <= 0) {
             badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                       <i class="fa-solid fa-check-double mr-1"></i> Borç Bitti
                      </span>`;
@@ -367,16 +391,16 @@
             badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
                       <i class="fa-solid fa-clock mr-1"></i> ${item.diffDays} Gün Kaldı!
                      </span>`;
-            showBannerAlert("warning", `${item.kurum} ödemenize ${item.diffDays} gün kaldı! Ödenecek Tutar: ${formatCurrency(item.tutar)} (Kalan Borç: ${formatCurrency(item.kalanBorc)})`);
-            triggerDesktopNotif(`Yaklaşan Ödeme: ${item.kurum}`, `Son ${item.diffDays} gün! Tutar: ${formatCurrency(item.tutar)}`, item.id + "_" + item.diffDays);
+            showBannerAlert("warning", `${item.kurum} ödemenize ${item.diffDays} gün kaldı! Ödenecek: ${formatCurrency(item.tutar)} (Kalan: ${item.kalanTaksit} Taksit / ${formatCurrency(item.kalanBorc)})`);
+            triggerDesktopNotif(`Yaklaşan Ödeme: ${item.kurum}`, `Son ${item.diffDays} gün! Tutar: ${formatCurrency(item.tutar)} (Kalan: ${item.kalanTaksit} taksit)`, item.id + "_" + item.diffDays);
           } else if (item.diffDays === 0) {
             alertCount++;
             rowClass = "bg-rose-950/40 hover:bg-rose-950/60 transition";
             badge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">
                       <i class="fa-solid fa-exclamation-circle mr-1"></i> Bugün Ödeme Günü!
                      </span>`;
-            showBannerAlert("danger", `ÖDEME GÜNÜ: ${item.kurum} için 1 ay doldu! Tutar: ${formatCurrency(item.tutar)}`);
-            triggerDesktopNotif(`ÖDEME GÜNÜ GELDİ: ${item.kurum}`, `Tutar: ${formatCurrency(item.tutar)}`, item.id + "_0");
+            showBannerAlert("danger", `ÖDEME GÜNÜ: ${item.kurum} için 1 ay doldu! Tutar: ${formatCurrency(item.tutar)} (Kalan: ${item.kalanTaksit} Taksit)`);
+            triggerDesktopNotif(`ÖDEME GÜNÜ GELDİ: ${item.kurum}`, `Tutar: ${formatCurrency(item.tutar)} (Kalan: ${item.kalanTaksit} taksit)`, item.id + "_0");
           } else if (item.diffDays < 0) {
             alertCount++;
             rowClass = "bg-rose-950/50 hover:bg-rose-950/70 transition";
@@ -390,6 +414,15 @@
                      </span>`;
           }
 
+          const taksitBadge = item.kalanTaksit > 0
+            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                 ${item.kalanTaksit} Taksit Kaldı
+               </span>
+               <div class="text-[11px] text-slate-400 mt-0.5">Toplam: ${item.toplamTaksit} taksit</div>`
+            : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                 0 Taksit (Tamamlandı)
+               </span>`;
+
           const tr = document.createElement("tr");
           tr.className = rowClass;
           tr.innerHTML = `
@@ -399,13 +432,14 @@
             </td>
             <td class="p-3 font-bold text-indigo-300">${formatCurrency(item.kalanBorc)}</td>
             <td class="p-3 font-semibold text-emerald-400">${formatCurrency(item.tutar)}</td>
+            <td class="p-3">${taksitBadge}</td>
             <td class="p-3 text-slate-300 text-xs">
               <div>${formatDateTR(item.nextDue)}</div>
               <div class="text-[11px] text-slate-500">Son İşlem: ${formatDateTR(new Date(item.islemTarihi))}</div>
             </td>
             <td class="p-3">${badge}</td>
             <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="makePayment('${item.id}')" title="Ödeme Yap ve Borçtan Düş"
+              <button onclick="makePayment('${item.id}')" title="Ödeme Yap (Borçtan ve Taksitten Düş)"
                 class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition shadow">
                 <i class="fa-solid fa-hand-holding-dollar mr-1"></i> Ödeme Yap
               </button>
@@ -419,6 +453,7 @@
         });
 
         document.getElementById("totalRemainingDebt").innerText = formatCurrency(totalRemaining);
+        document.getElementById("totalRemainingInstallments").innerText = `${totalInstallments} Taksit`;
         document.getElementById("monthlyInstallmentTotal").innerText = formatCurrency(monthlyTotal);
         document.getElementById("alertCount").innerText = alertCount;
       }, (err) => {
@@ -450,11 +485,15 @@
         document.getElementById("historyBadge").innerText = `${historyItems.length} İşlem`;
 
         if (historyItems.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Henüz ödeme geçmişi bulunmuyor.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Henüz ödeme geçmişi bulunmuyor.</td></tr>`;
           return;
         }
 
         historyItems.forEach(h => {
+          const kalanTaksitText = h.kalanTaksitSonrasi !== undefined
+            ? `<span class="text-cyan-300 font-medium">${h.kalanTaksitSonrasi} Taksit</span>`
+            : `<span class="text-slate-500">-</span>`;
+
           const tr = document.createElement("tr");
           tr.className = "hover:bg-slate-800/40 transition";
           tr.innerHTML = `
@@ -462,6 +501,7 @@
             <td class="p-3 font-medium text-white">${h.kurum}</td>
             <td class="p-3 font-bold text-emerald-400">-${formatCurrency(h.odenenTutar)}</td>
             <td class="p-3 text-slate-300">${formatCurrency(h.kalanBorcSonrasi)}</td>
+            <td class="p-3">${kalanTaksitText}</td>
             <td class="p-3 text-right">
               <span class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
                 <i class="fa-solid fa-check mr-1"></i>Onaylandı
@@ -473,13 +513,13 @@
       });
     }
 
-    // Ödeme Yapma İşlemi
+    // Ödeme Yapma İşlemi (Borçtan + Taksitten düşer ve İşlem Geçmişine yazar)
     window.makePayment = async (id) => {
       const item = paymentsMap[id];
       if (!item) return;
 
       const inputAmount = prompt(
-        `${item.kurum} için ödenecek tutarı onaylayın veya farklı bir tutar girin (₺):\n(Mevcut Kalan Borç: ${formatCurrency(item.kalanBorc)})`,
+        `${item.kurum} için ödenecek tutarı onaylayın veya farklı bir tutar girin (₺):\n(Mevcut Kalan Borç: ${formatCurrency(item.kalanBorc)} | Kalan Taksit: ${item.kalanTaksit})`,
         item.tutar
       );
 
@@ -491,19 +531,22 @@
         return;
       }
 
-      const newRemaining = Math.max(0, Number((item.kalanBorc - paidAmount).toFixed(2)));
+      const newRemainingDebt = Math.max(0, Number((item.kalanBorc - paidAmount).toFixed(2)));
+      const newRemainingInstallments = newRemainingDebt === 0 ? 0 : Math.max(0, item.kalanTaksit - 1);
       const todayStr = toInputDateStr(new Date());
 
       try {
         await addDoc(collection(db, "islem_gecmisi"), {
           kurum: item.kurum,
           odenenTutar: paidAmount,
-          kalanBorcSonrasi: newRemaining,
+          kalanBorcSonrasi: newRemainingDebt,
+          kalanTaksitSonrasi: newRemainingInstallments,
           tarihSaat: new Date().toISOString()
         });
 
         await updateDoc(doc(db, "odemeler", id), {
-          kalanBorc: newRemaining,
+          kalanBorc: newRemainingDebt,
+          kalanTaksit: newRemainingInstallments,
           islemTarihi: todayStr
         });
       } catch (err) {
